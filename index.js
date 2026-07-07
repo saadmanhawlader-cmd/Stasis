@@ -7,14 +7,28 @@ let loopInterval = null;
 function connectMinecraft() {
   console.log(`[Minecraft] Connecting bot ${config.botUsername} to ${config.serverIp}:${config.serverPort}...`);
 
-  //turn this off since its unnessesary and just wasting resources
+  const walkEnabled = config.afkWalk;
+  const disableBlocks = walkEnabled ? false : config.disableBlocks;
+
   bot = mineflayer.createBot({
     host: config.serverIp,
     port: config.serverPort,
     username: config.botUsername,
     auth: config.botAuth,
     version: config.botVersion || undefined,
+    physicsEnabled: false, // Turn off client-side physics loop to save CPU
+    viewDistance: config.viewDistance, // Restrict view distance to minimize chunk/entity processing
     plugins: {
+      blocks: !disableBlocks, // Disable chunk loading/parsing if walking is disabled
+      chat: !config.disableChat, // Disable chat packet parsing if configured
+      inventory: false,
+      simple_inventory: false,
+      block_actions: false,
+      breath: false,
+      scoreboard: false,
+      team: false,
+      spawn_point: false,
+      time: false,
       anvil: false,
       bed: false,
       book: false,
@@ -36,17 +50,20 @@ function connectMinecraft() {
       rain: false,
       ray_trace: false,
       resource_pack: false,
-      scoreboard: false,
       sound: false,
       tablist: false,
-      team: false,
       title: false,
       villager: false
     }
   });
 
+  // Stub out blockAt if block tracking is disabled so internal references don't crash
+  if (disableBlocks) {
+    bot.blockAt = () => ({});
+  }
+
   bot.once('spawn', () => {
-    console.log(`[Minecraft] Spawned successfully as ${bot.username}. AFK sequence active.`);
+    console.log(`[Minecraft] Spawned successfully as ${bot.username}. AFK sequence active. Optimization settings: Walk=${walkEnabled}, ViewDistance=${config.viewDistance}, DisableBlocks=${disableBlocks}, DisableChat=${config.disableChat}`);
     startMinecraftLoop();
   });
 
@@ -66,39 +83,49 @@ function connectMinecraft() {
   });
 }
 
-//just basic sequence so the server will not disconnect the bot for inactivity
+// Keep-alive sequence to prevent AFK kick with minimal CPU wakeup
 function startMinecraftLoop() {
+  const walkEnabled = config.afkWalk;
   if (loopInterval) clearInterval(loopInterval);
   loopInterval = setInterval(async () => {
     if (!bot || !bot.entity) return;
 
-    console.log('[AFK] Performing keep-alive actions (look, swing, walk)...');
+    console.log('[AFK] Performing keep-alive actions (look, swing' + (walkEnabled ? ', walk' : '') + ')...');
     try {
-      //look around slightly
+      // Look around slightly (yaw & pitch updates)
       const yaw = bot.entity.yaw + (Math.random() - 0.5) * 0.5;
       const pitch = (Math.random() - 0.5) * 0.2;
       await bot.look(yaw, pitch, true);
 
-      //lwing arm
+      // Swing main arm
       bot.swingArm('right');
 
-      //walk a bit forward then backward to keep active and avoid AFK/floating kicks
-      bot.setControlState('forward', true);
-      setTimeout(() => {
-        if (bot && bot.setControlState) {
-          bot.setControlState('forward', false);
-          bot.setControlState('back', true);
-          setTimeout(() => {
-            if (bot && bot.setControlState) {
-              bot.setControlState('back', false);
-            }
-          }, 500);
-        }
-      }, 500);
+      // If walk keeping-alive is enabled, briefly run physics to execute the movement
+      if (walkEnabled) {
+        bot.physicsEnabled = true;
+        bot.setControlState('forward', true);
+        setTimeout(() => {
+          if (bot && bot.setControlState) {
+            bot.setControlState('forward', false);
+            bot.setControlState('back', true);
+            setTimeout(() => {
+              if (bot && bot.setControlState) {
+                bot.setControlState('back', false);
+                bot.physicsEnabled = false; // Disable physics after movement completes
+              }
+            }, 500);
+          } else if (bot) {
+            bot.physicsEnabled = false;
+          }
+        }, 500);
+      }
     } catch (err) {
       console.warn('[AFK] Keep-alive action failed:', err.message);
+      if (bot && walkEnabled) {
+        bot.physicsEnabled = false;
+      }
     }
-  }, 30000); //run every 30 seconds directly to minimize CPU wakeup
+  }, 30000); // Run every 30 seconds to minimize wakeups
 }
 
 function stopMinecraftLoop() {
