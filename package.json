@@ -1,0 +1,14 @@
+{
+  "name": "stasis",
+  "version": "1.0.0",
+  "description": "Minecraft Mineflayer AFK bot (Stasis).",
+  "main": "index.js",
+  "license": "MIT",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "mineflayer": "^4.37.1"
+  }
+}
