@@ -56,6 +56,36 @@ function connectMinecraft() {
 
   bot = currentBot;
 
+  let authCommandSent = false;
+
+  currentBot.on('messagestr', (message, position) => {
+    if (bot !== currentBot || shuttingDown || authCommandSent) return;
+
+    // LoginSecurity sends authentication prompts as server/system messages.
+    if (position !== 'system' && position !== 'game_info') return;
+
+    if (!config.loginPassword) {
+      if (/\\b(register|login)\\b/i.test(message)) {
+        console.warn('[Auth] LoginSecurity prompt detected, but MC_LOGIN_PASSWORD is not configured.');
+      }
+      return;
+    }
+
+    let command = null;
+    if (/\\b(register|registering|please\\s+register)\\b/i.test(message)) {
+      command = `/register ${config.loginPassword}`;
+    } else if (/\\b(login|log\\s*in|authenticate)\\b/i.test(message)) {
+      command = `/login ${config.loginPassword}`;
+    }
+
+    if (!command) return;
+
+    authCommandSent = true;
+    const commandName = command.startsWith('/register') ? 'register' : 'login';
+    console.log(`[Auth] LoginSecurity requested authentication; sending /${commandName}.`);
+    currentBot.chat(command);
+  });
+
   currentBot.once('login', () => {
     console.log(`[Minecraft] Login successful as ${currentBot.username}.`);
   });
