@@ -16,7 +16,7 @@ function readInteger(name, fallback, minimum, maximum) {
 module.exports = {
   serverIp: process.env.MC_SERVER_IP?.trim() || '127.0.0.1',
   serverPort: readInteger('MC_SERVER_PORT', 25565, 1, 65535),
-  botUsername: process.env.MC_BOT_USERNAME?.trim() || 'Stasis',
+  botUsername: process.env.MC_BOT_USERNAME?.trim() || 'Aditto',
   botAuth: process.env.MC_BOT_AUTH?.trim() || 'offline',
   botVersion: process.env.MC_BOT_VERSION?.trim() || '',
   afkWalk: process.env.MC_AFK_WALK === 'true',
