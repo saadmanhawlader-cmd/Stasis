@@ -131,7 +131,7 @@ function setupConsoleCommands() {
     const line = input.trim();
     if (!line) return;
 
-    const [command, ...parts] = line.split(/\\s+/);
+    const [command, ...parts] = line.split(/\s+/);
     const argument = parts.join(' ').trim();
 
     if (command.toLowerCase() === 'help') {
