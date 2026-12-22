@@ -65,16 +65,16 @@ function connectMinecraft() {
     if (position !== 'system' && position !== 'game_info') return;
 
     if (!config.loginPassword) {
-      if (/\\b(register|login)\\b/i.test(message)) {
+      if (/\b(register|login)\b/i.test(message)) {
         console.warn('[Auth] LoginSecurity prompt detected, but MC_LOGIN_PASSWORD is not configured.');
       }
       return;
     }
 
     let command = null;
-    if (/\\b(register|registering|please\\s+register)\\b/i.test(message)) {
+    if (/\b(register|registering|please\s+register)\b/i.test(message)) {
       command = `/register ${config.loginPassword}`;
-    } else if (/\\b(login|log\\s*in|authenticate)\\b/i.test(message)) {
+    } else if (/\b(login|log\\s*in|authenticate)\b/i.test(message)) {
       command = `/login ${config.loginPassword}`;
     }
 
