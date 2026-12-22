@@ -1,4 +1,5 @@
 const mineflayer = require('mineflayer');
+const readline = require('node:readline');
 const config = require('./config');
 
 const RECONNECT_DELAY_MS = 15000;
@@ -117,6 +118,61 @@ function connectMinecraft() {
   });
 }
 
+
+function setupConsoleCommands() {
+  const rl = readline.createInterface({
+    input: process.stdin,
+    crlfDelay: Infinity
+  });
+
+  console.log('[Console] Type "say <message>" to send a message as the bot, or "help" for commands.');
+
+  rl.on('line', (input) => {
+    const line = input.trim();
+    if (!line) return;
+
+    const [command, ...parts] = line.split(/\\s+/);
+    const argument = parts.join(' ').trim();
+
+    if (command.toLowerCase() === 'help') {
+      console.log('[Console] Commands: say <message>, status, help');
+      return;
+    }
+
+    if (command.toLowerCase() === 'status') {
+      console.log(bot && bot.entity ? `[Console] Connected as ${bot.username}.` : '[Console] Bot is not spawned yet.');
+      return;
+    }
+
+    if (command.toLowerCase() !== 'say') {
+      console.log('[Console] Unknown command. Type "help".');
+      return;
+    }
+
+    if (!argument) {
+      console.log('[Console] Usage: say <message>');
+      return;
+    }
+
+    if (argument.length > 256) {
+      console.log('[Console] Message is too long (maximum 256 characters).');
+      return;
+    }
+
+    if (!bot || !bot.entity) {
+      console.log('[Console] Bot is not connected/spawned yet; message not sent.');
+      return;
+    }
+
+    try {
+      bot.chat(argument);
+      console.log('[Console] Message sent.');
+    } catch (error) {
+      console.error('[Console] Could not send message:', error.message);
+    }
+  });
+}
+
 function cleanup() {
   if (shuttingDown) return;
 
@@ -142,6 +198,8 @@ function cleanup() {
 
 process.once('SIGINT', cleanup);
 process.once('SIGTERM', cleanup);
+
+setupConsoleCommands();
 
 console.log('Starting Stasis...');
 connectMinecraft();
